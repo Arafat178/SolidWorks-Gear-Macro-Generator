@@ -1,7 +1,4 @@
 # SolidWorks-Gear-Macro-Generator
-A dark-themed web tool for generating SolidWorks VBA macros to create parametric spur gears safely and efficiently.
-
-# SolidWorks Gear Macro Generator
 
 A dark-themed web tool for generating **SolidWorks VBA macros** to create **parametric spur gears** safely and efficiently. It validates gear parameters in real-time, warns about potential undercutting, teeth overlap, or critical geometry issues, and outputs ready-to-run VBA code for SolidWorks.
 
