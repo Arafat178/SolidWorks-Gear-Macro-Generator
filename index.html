@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolidWorks Gear Macro Generator</title>
+    <style>
+        :root {
+            --bg-base: #181818;
+            --bg-panel: #222222;
+            --bg-input: #2d2d30;
+            --border-color: #3e3e42;
+            --text-main: #e0e0e0;
+            --text-muted: #9e9e9e;
+            --accent-blue: #007acc;
+            --accent-blue-hover: #005f9e;
+            --accent-green: #2ea043;
+            --accent-green-hover: #238636;
+            --accent-orange: #d97706;
+            --accent-orange-hover: #b45309;
+            --error-red: #f85149;
+            --warning-yellow: #d29922;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 1300px;
+            background-color: var(--bg-panel);
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+            border: 1px solid var(--border-color);
+        }
+
+        @media (min-width: 850px) {
+            .container {
+                flex-direction: row;
+            }
+        }
+
+        .sidebar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-width: 320px;
+        }
+
+        .main-content {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        h2 {
+            font-size: 20px;
+            color: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        input {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px 12px;
+            border-radius: 4px;
+            font-size: 15px;
+            transition: all 0.2s ease;
+            outline: none;
+            font-family: 'Consolas', monospace;
+        }
+
+        input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(0, 122, 204, 0.3);
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .row-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary { background-color: var(--accent-blue); }
+        .btn-primary:hover { background-color: var(--accent-blue-hover); }
+
+        .btn-copy { background-color: var(--accent-green); }
+        .btn-copy:hover { background-color: var(--accent-green-hover); }
+
+        .btn-download { background-color: var(--accent-orange); }
+        .btn-download:hover { background-color: var(--accent-orange-hover); }
+
+        button:disabled {
+            background-color: #444;
+            color: #888;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-panel {
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            line-height: 1.4;
+        }
+
+        .status-error {
+            display: flex;
+            background-color: rgba(248, 81, 73, 0.1);
+            border: 1px solid var(--error-red);
+            color: #ff7b72;
+        }
+
+        .status-warning {
+            display: flex;
+            background-color: rgba(210, 153, 34, 0.1);
+            border: 1px solid var(--warning-yellow);
+            color: #e3b341;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            flex-grow: 1;
+            min-height: 450px;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            resize: vertical;
+            outline: none;
+            white-space: pre;
+            overflow-x: auto;
+        }
+
+        textarea:focus {
+            border-color: var(--accent-blue);
+        }
+
+        textarea::-webkit-scrollbar { width: 12px; height: 12px; }
+        textarea::-webkit-scrollbar-track { background: var(--bg-base); border-radius: 4px; }
+        textarea::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; border: 2px solid var(--bg-base); }
+        textarea::-webkit-scrollbar-thumb:hover { background: #666; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="sidebar">
+            <h2>⚙️ Gear Parameters</h2>
+            
+            <div class="input-group">
+                <label for="module">Module (mm)</label>
+                <input type="number" id="module" value="3" step="0.5">
+            </div>
+            
+            <div class="input-group">
+                <label for="teeth">Number of Teeth (z)</label>
+                <input type="number" id="teeth" value="14" step="1">
+            </div>
+            
+            <div class="input-group">
+                <label for="pressureAngle">Pressure Angle (°)</label>
+                <input type="number" id="pressureAngle" value="20" step="0.5">
+            </div>
+            
+            <div class="input-group">
+                <label for="thickness">Face Width / Thickness (mm)</label>
+                <input type="number" id="thickness" value="10" step="1">
+            </div>
+
+            <div id="statusPanel" class="status-panel"></div>
+
+            <div class="action-buttons">
+                <button class="btn-primary" id="btnGenerate" onclick="processMacro()">⚡ Generate Macro</button>
+                <div class="row-buttons">
+                    <button class="btn-copy" id="btnCopy" onclick="copyMacro()" disabled>📋 Copy</button>
+                    <button class="btn-download" id="btnDownload" onclick="downloadMacro()" disabled>💾 Download</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <h2>📝 SolidWorks VBA Output</h2>
+            <textarea id="macroOutput" readonly spellcheck="false" placeholder="// Enter parameters and click 'Generate Macro' to generate safe VBA code..."></textarea>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const elModule = document.getElementById('module');
+        const elTeeth = document.getElementById('teeth');
+        const elAngle = document.getElementById('pressureAngle');
+        const elThickness = document.getElementById('thickness');
+        const elOutput = document.getElementById('macroOutput');
+        const elStatusPanel = document.getElementById('statusPanel');
+        const btnCopy = document.getElementById('btnCopy');
+        const btnDownload = document.getElementById('btnDownload');
+
+        // Validation Logic
+        function performEngineeringChecks(m, z, alpha, thickness) {
+            let errors = [];
+            let warnings = [];
+
+            // Basic input validation
+            if (isNaN(m) || m <= 0) errors.push("Module must be a positive number.");
+            if (isNaN(z) || z < 3) errors.push("Number of teeth must be an integer ≥ 3.");
+            if (isNaN(alpha) || alpha <= 0 || alpha >= 45) errors.push("Pressure angle must be strictly between 0° and 45°.");
+            if (isNaN(thickness) || thickness <= 0) errors.push("Face width must be a positive number.");
+
+            if (errors.length > 0) return { errors, warnings };
+
+            // 1. Undercut Check
+            // Theoretical minimum teeth: z_min = 2 / sin^2(alpha)
+            const alphaRad = alpha * Math.PI / 180;
+            const zMin = Math.ceil(2 / Math.pow(Math.sin(alphaRad), 2));
+            if (z < zMin) {
+                warnings.push(`Undercut likely: For a ${alpha}° pressure angle, the minimum recommended teeth count is ${zMin} to prevent undercutting.`);
+            }
+
+            // 2. Teeth Overlap / Proportions Check
+            if (m / z >= 0.5) {
+                warnings.push("Teeth may overlap: The module-to-teeth ratio is unusually high, which may result in poor or impossible geometry.");
+            }
+
+            // 3. Root Radius Check
+            // Pitch Radius R = (m*z)/2. Root Radius Rd = R - 1.25*m.
+            const R = (m * z) / 2;
+            const Rd = R - 1.25 * m;
+            
+            if (Rd <= 0) {
+                errors.push(`Critical Geometry Failure: The calculated root radius (${Rd.toFixed(2)} mm) is zero or negative. The CAD cut operation will fail.`);
+            } else if (Rd < m) {
+                warnings.push(`Root radius is extremely small (${Rd.toFixed(2)} mm). Gear structural integrity may be severely compromised.`);
+            }
+
+            return { errors, warnings };
+        }
+
+        // Display Status Messages
+        function renderStatus(errors, warnings) {
+            elStatusPanel.style.display = 'none';
+            elStatusPanel.innerHTML = '';
+            elStatusPanel.className = 'status-panel';
+
+            if (errors.length > 0) {
+                elStatusPanel.classList.add('status-error');
+                elStatusPanel.style.display = 'flex';
+                errors.forEach(err => {
+                    elStatusPanel.innerHTML += `<div class="status-item"><span>❌</span><span>${err}</span></div>`;
+                });
+                return false; // Blocks generation
+            }
+
+            if (warnings.length > 0) {
+                elStatusPanel.classList.add('status-warning');
+                elStatusPanel.style.display = 'flex';
+                warnings.forEach(warn => {
+                    elStatusPanel.innerHTML += `<div class="status-item"><span>⚠️</span><span>${warn}</span></div>`;
+                });
+                return "warn"; // Requires confirmation
+            }
+
+            return true; // All good
+        }
+
+        // Main Execution
+        function processMacro() {
+            const m = parseFloat(elModule.value);
+            const z = parseInt(elTeeth.value, 10);
+            const alpha = parseFloat(elAngle.value);
+            const thickness = parseFloat(elThickness.value);
+
+            // Run Checks
+            const { errors, warnings } = performEngineeringChecks(m, z, alpha, thickness);
+            const status = renderStatus(errors, warnings);
+
+            if (status === false) {
+                // Critical errors, abort generation
+                elOutput.value = "";
+                btnCopy.disabled = true;
+                btnDownload.disabled = true;
+                return;
+            }
+
+            if (status === "warn") {
+                // Warnings present, ask user
+                const proceed = window.confirm("Safety warnings detected regarding gear geometry.\n\nAre you sure you want to generate the macro anyway?");
+                if (!proceed) {
+                    elOutput.value = "";
+                    btnCopy.disabled = true;
+                    btnDownload.disabled = true;
+                    return;
+                }
+            }
+
+            generateVBA(m, z, alpha, thickness);
+        }
+
+        // Generate VBA String
+        function generateVBA(m, z, alpha, thickness) {
+            const macroTemplate = `
+    Dim swApp As Object
+Dim Part As Object
+Dim skMgr As Object
+Dim featMgr As Object
+
+' ==========================================
+' MAIN ROUTINE
+' ==========================================
+Sub main()
+    Set swApp = Application.SldWorks
+    Set Part = swApp.ActiveDoc
+    
+    If Part Is Nothing Then
+        MsgBox "Please open a part document first."
+        Exit Sub
+    End If
+    
+    Set skMgr = Part.SketchManager
+    Set featMgr = Part.FeatureManager
+    
+    ' --- Parameters ---
+    Dim m As Double: m = ${m} / 1000                ' Module: ${m} mm
+    Dim z As Integer: z = ${z}                      ' Teeth: ${z}
+    Dim alpha_deg As Double: alpha_deg = ${alpha}   ' Pressure Angle: ${alpha} degrees
+    Dim thickness As Double: thickness = ${thickness} / 1000 ' Face Width: ${thickness} mm
+    
+    ' --- Execute Workflow via Functions ---
+    Call CreateGearBlank(m, z, thickness)
+    Call CreateToothGapProfile(m, z, alpha_deg)
+    
+    Dim cutFeatName As String
+    cutFeatName = ExecuteExtrudeCut(thickness)
+    
+    Call CreateCircularPattern(z, m, cutFeatName, thickness)
+    
+    Part.ClearSelection2 True
+    Part.ViewZoomtofit2
+End Sub
+
+' ==========================================
+' FUNCTION 1: Create the Solid Gear Blank
+' ==========================================
+Sub CreateGearBlank(m As Double, z As Integer, thickness As Double)
+    Dim R As Double: R = (m * z) / 2
+    Dim Ra As Double: Ra = R + m ' Addendum Radius
+    
+    Part.Extension.SelectByID2 "Front Plane", "PLANE", 0, 0, 0, False, 0, Nothing, 0
+    skMgr.InsertSketch True
+    skMgr.CreateCircleByRadius 0, 0, 0, Ra
+    
+    featMgr.FeatureExtrusion3 True, True, False, 0, 0, thickness, 0, False, False, False, False, 0, 0, False, False, False, False, True, True, True, 0, 0, False
+End Sub
+
+' ==========================================
+' FUNCTION 2: Generate the Symmetrical Void (Fixed Math & Singularity)
+' ==========================================
+Sub CreateToothGapProfile(m As Double, z As Integer, alpha_deg As Double)
+    Dim PI As Double: PI = 4 * Atn(1)
+    Dim alpha As Double: alpha = alpha_deg * PI / 180
+    Dim R As Double: R = (m * z) / 2
+    Dim Rb As Double: Rb = R * Cos(alpha)
+    Dim Ra As Double: Ra = R + m
+    Dim Rd As Double: Rd = R - 1.25 * m
+    
+    Dim inv_alpha As Double: inv_alpha = Tan(alpha) - alpha
+    Dim gamma As Double: gamma = PI / (2 * z) + inv_alpha
+    Dim beta As Double: beta = PI / z - gamma
+    
+    Dim t_max As Double: t_max = Sqr((Ra / Rb) ^ 2 - 1)
+    Dim t_min As Double
+    
+    ' [CRITICAL FIX 1]: Prevent Base Circle Singularity (Spline Hook)
+    If Rd > Rb Then
+        t_min = Sqr((Rd / Rb) ^ 2 - 1)
+    Else
+        ' Using a tiny epsilon to bypass the t=0 singularity
+        t_min = 0.005
+    End If
+
+    Dim ptCount As Integer: ptCount = 20
+    Dim lowerPts() As Double: ReDim lowerPts(ptCount * 3 - 1)
+    Dim upperPts() As Double: ReDim upperPts(ptCount * 3 - 1)
+    
+    Dim i As Integer, t As Double, x0 As Double, y0 As Double
+    For i = 0 To ptCount - 1
+        t = t_min + (i / (ptCount - 1)) * (t_max - t_min)
+        ' Standard pure involute point
+        x0 = Rb * (Cos(t) + t * Sin(t))
+        y0 = Rb * (Sin(t) - t * Cos(t))
+        
+        ' Upper involute boundary
+        upperPts(i * 3) = x0 * Cos(beta) - y0 * Sin(beta)
+        upperPts(i * 3 + 1) = x0 * Sin(beta) + y0 * Cos(beta)
+        upperPts(i * 3 + 2) = 0
+        
+        ' Lower involute boundary
+        lowerPts(i * 3) = x0 * Cos(-beta) - (-y0) * Sin(-beta)
+        lowerPts(i * 3 + 1) = x0 * Sin(-beta) + (-y0) * Cos(-beta)
+        lowerPts(i * 3 + 2) = 0
+    Next i
+    
+    Part.Extension.SelectByID2 "Front Plane", "PLANE", 0, 0, 0, False, 0, Nothing, 0
+    skMgr.InsertSketch True
+    
+    ' [CRITICAL FIX 2]: Disable snapping to guarantee perfectly closed contour
+    skMgr.AddToDB = True
+    
+    ' Draw Splines
+    skMgr.CreateSpline (upperPts)
+    skMgr.CreateSpline (lowerPts)
+    
+    Dim lastIdx As Integer: lastIdx = (ptCount - 1) * 3
+    Dim R_out As Double: R_out = Ra + (m * 0.5)
+    
+    ' Connect Top Boundary
+    Dim ptOutUpX As Double: ptOutUpX = upperPts(lastIdx) / Ra * R_out
+    Dim ptOutUpY As Double: ptOutUpY = upperPts(lastIdx + 1) / Ra * R_out
+    Dim ptOutLowX As Double: ptOutLowX = lowerPts(lastIdx) / Ra * R_out
+    Dim ptOutLowY As Double: ptOutLowY = lowerPts(lastIdx + 1) / Ra * R_out
+    
+    skMgr.CreateLine upperPts(lastIdx), upperPts(lastIdx + 1), 0, ptOutUpX, ptOutUpY, 0
+    skMgr.CreateLine lowerPts(lastIdx), lowerPts(lastIdx + 1), 0, ptOutLowX, ptOutLowY, 0
+    skMgr.CreateArc 0, 0, 0, ptOutUpX, ptOutUpY, 0, ptOutLowX, ptOutLowY, 0, -1
+    
+    ' Connect Root Boundary
+    Dim upStartX As Double: upStartX = upperPts(0)
+    Dim upStartY As Double: upStartY = upperPts(1)
+    Dim lowStartX As Double: lowStartX = lowerPts(0)
+    Dim lowStartY As Double: lowStartY = lowerPts(1)
+    
+    If Rd < Rb Then
+        Dim ptRootUpX As Double: ptRootUpX = Rd * Cos(beta)
+        Dim ptRootUpY As Double: ptRootUpY = Rd * Sin(beta)
+        Dim ptRootLowX As Double: ptRootLowX = Rd * Cos(-beta)
+        Dim ptRootLowY As Double: ptRootLowY = Rd * Sin(-beta)
+        
+        skMgr.CreateLine ptRootUpX, ptRootUpY, 0, upStartX, upStartY, 0
+        skMgr.CreateLine ptRootLowX, ptRootLowY, 0, lowStartX, lowStartY, 0
+        skMgr.CreateArc 0, 0, 0, ptRootLowX, ptRootLowY, 0, ptRootUpX, ptRootUpY, 0, 1
+    Else
+        skMgr.CreateArc 0, 0, 0, lowStartX, lowStartY, 0, upStartX, upStartY, 0, 1
+    End If
+    
+    ' Re-enable normal sketch behavior
+    skMgr.AddToDB = False
+End Sub
+' ==========================================
+' FUNCTION 3: Cut the Void Through the Blank
+' ==========================================
+Function ExecuteExtrudeCut(thickness As Double) As String
+    Dim swCut As Object
+    ' Type 6 ensures 'Through All' works bidirectionally
+    Set swCut = featMgr.FeatureCut4(False, False, False, 1, 1, thickness, thickness, False, False, False, False, 0, 0, False, False, False, False, False, True, True, True, True, False, 0, 0, False, False)
+    ExecuteExtrudeCut = swCut.Name
+End Function
+
+' ==========================================
+' FUNCTION 4: Pattern the Cut
+' ==========================================
+Sub CreateCircularPattern(z As Integer, m As Double, cutName As String, thickness As Double)
+    Dim PI As Double: PI = 4 * Atn(1)
+    Part.ClearSelection2 True
+    Part.Extension.SelectByID2 cutName, "BODYFEATURE", 0, 0, 0, False, 4, Nothing, 0
+    
+    ' Shoot ray to select cylindrical face as axis
+    Dim Ra As Double: Ra = ((m * z) / 2) + m
+    Dim toothAngle As Double: toothAngle = PI / z
+    Dim rayStart As Double: rayStart = Ra + m
+    Dim rayX As Double: rayX = rayStart * Cos(toothAngle)
+    Dim rayY As Double: rayY = rayStart * Sin(toothAngle)
+    
+    Part.Extension.SelectByRay rayX, rayY, thickness / 2, -Cos(toothAngle), -Sin(toothAngle), 0, m / 2, 2, True, 1, 0
+    featMgr.FeatureCircularPattern4 z, 2 * PI, False, "", False, True, False
+End Sub
+
+    
+    `;
+
+            elOutput.value = macroTemplate;
+            btnCopy.disabled = false;
+            btnDownload.disabled = false;
+        }
+
+        // Clipboard Action
+        function copyMacro() {
+            if (!elOutput.value) return;
+            
+            navigator.clipboard.writeText(elOutput.value).then(() => {
+                const origText = btnCopy.innerHTML;
+                btnCopy.innerHTML = "✅ Copied!";
+                setTimeout(() => btnCopy.innerHTML = origText, 2000);
+            }).catch(err => {
+                // Fallback
+                elOutput.select();
+                document.execCommand('copy');
+                const origText = btnCopy.innerHTML;
+                btnCopy.innerHTML = "✅ Copied!";
+                setTimeout(() => btnCopy.innerHTML = origText, 2000);
+            });
+        }
+
+        // Download Action
+        function downloadMacro() {
+            if (!elOutput.value) return;
+
+            const blob = new Blob([elOutput.value], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            
+            a.style.display = 'none';
+            a.href = url;
+            a.download = 'SpurGear_AutoMaker.swp';
+            
+            document.body.appendChild(a);
+            a.click();
+            
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            const origText = btnDownload.innerHTML;
+            btnDownload.innerHTML = "✅ Downloaded!";
+            setTimeout(() => btnDownload.innerHTML = origText, 2000);
+        }
+    </script>
+</body>
+</html>
